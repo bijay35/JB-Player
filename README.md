@@ -23,6 +23,7 @@ Built on [libVLC](https://www.videolan.org/vlc/libvlc.html), the same engine tha
 
 ### Library
 - Library with **Videos, Music, Folders, Recent and Favourites** tabs, thumbnails, search and sort
+- **Swipe left or right** to move between tabs
 - Grid that adapts to the screen width in portrait and landscape, with resolution and FPS on every video
 - "Continue watching" progress bars, and playback resumes where you left off
 - **Mini player** bar at the bottom of the library while something is playing
