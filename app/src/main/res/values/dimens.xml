@@ -1,0 +1,11 @@
+<resources>
+    <!-- Phone defaults; values-sw600dp enlarges them for tablets -->
+    <dimen name="ctl_side">52dp</dimen>
+    <dimen name="ctl_side_pad">12dp</dimen>
+    <dimen name="ctl_play">72dp</dimen>
+    <dimen name="ctl_play_pad">16dp</dimen>
+    <dimen name="ctl_gap_outer">8dp</dimen>
+    <dimen name="ctl_gap_inner">12dp</dimen>
+    <!-- Cover art scales with available height (see values-h480dp / values-h600dp) -->
+    <dimen name="audio_art">140dp</dimen>
+</resources>

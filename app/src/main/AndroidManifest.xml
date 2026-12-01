@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Phones, tablets and Android TV: no touchscreen required, leanback optional -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <!-- Delete / rename on Android 9 and older (newer versions ask per file) -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:largeHeap="true"
+        android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="true"
+        android:resizeableActivity="true"
+        android:theme="@style/Theme.OmniPlayer">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
+        </activity>
+
+        <!-- Launcher entries: one per accent colour (icon + TV banner). Exactly one is enabled at a
+             time; Accent.set() switches them. Generated together with res/values/accents.xml. -->
+        <activity-alias
+            android:name=".LauncherAccent0"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_0"
+            android:roundIcon="@mipmap/ic_launcher_accent_0"
+            android:banner="@drawable/tv_banner_accent_0"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent1"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_1"
+            android:roundIcon="@mipmap/ic_launcher_accent_1"
+            android:banner="@drawable/tv_banner_accent_1"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent2"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_2"
+            android:roundIcon="@mipmap/ic_launcher_accent_2"
+            android:banner="@drawable/tv_banner_accent_2"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent3"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_3"
+            android:roundIcon="@mipmap/ic_launcher_accent_3"
+            android:banner="@drawable/tv_banner_accent_3"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_4"
+            android:roundIcon="@mipmap/ic_launcher_accent_4"
+            android:banner="@drawable/tv_banner_accent_4"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent5"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_5"
+            android:roundIcon="@mipmap/ic_launcher_accent_5"
+            android:banner="@drawable/tv_banner_accent_5"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent6"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_6"
+            android:roundIcon="@mipmap/ic_launcher_accent_6"
+            android:banner="@drawable/tv_banner_accent_6"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent7"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_7"
+            android:roundIcon="@mipmap/ic_launcher_accent_7"
+            android:banner="@drawable/tv_banner_accent_7"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_8"
+            android:roundIcon="@mipmap/ic_launcher_accent_8"
+            android:banner="@drawable/tv_banner_accent_8"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent9"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_9"
+            android:roundIcon="@mipmap/ic_launcher_accent_9"
+            android:banner="@drawable/tv_banner_accent_9"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_10"
+            android:roundIcon="@mipmap/ic_launcher_accent_10"
+            android:banner="@drawable/tv_banner_accent_10"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent11"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_11"
+            android:roundIcon="@mipmap/ic_launcher_accent_11"
+            android:banner="@drawable/tv_banner_accent_11"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent12"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_12"
+            android:roundIcon="@mipmap/ic_launcher_accent_12"
+            android:banner="@drawable/tv_banner_accent_12"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent13"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_13"
+            android:roundIcon="@mipmap/ic_launcher_accent_13"
+            android:banner="@drawable/tv_banner_accent_13"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent14"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_14"
+            android:roundIcon="@mipmap/ic_launcher_accent_14"
+            android:banner="@drawable/tv_banner_accent_14"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent15"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_15"
+            android:roundIcon="@mipmap/ic_launcher_accent_15"
+            android:banner="@drawable/tv_banner_accent_15"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent16"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_16"
+            android:roundIcon="@mipmap/ic_launcher_accent_16"
+            android:banner="@drawable/tv_banner_accent_16"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherAccent17"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_accent_17"
+            android:roundIcon="@mipmap/ic_launcher_accent_17"
+            android:banner="@drawable/tv_banner_accent_17"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="Settings" />
+
+        <activity
+            android:name=".PlayerActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.OmniPlayer.Player"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode">
+
+            <!-- "Open with JB Player" for local files from any file manager / app -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+                <data android:mimeType="application/x-ogg" />
+                <data android:mimeType="application/x-matroska" />
+                <data android:mimeType="application/x-mpegURL" />
+                <data android:mimeType="application/vnd.apple.mpegurl" />
+                <data android:mimeType="application/dash+xml" />
+                <data android:mimeType="application/x-flac" />
+                <data android:mimeType="application/mp4" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+
+            <!-- Network streams -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/x-mpegURL" />
+                <data android:mimeType="application/vnd.apple.mpegurl" />
+                <data android:mimeType="application/dash+xml" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="rtsp" />
+                <data android:scheme="rtmp" />
+                <data android:scheme="rtp" />
+                <data android:scheme="udp" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsh" />
+                <data android:scheme="smb" />
+                <data android:scheme="ftp" />
+                <data android:scheme="sftp" />
+            </intent-filter>
+            <!-- Shared from other apps -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- Owns the player so music keeps going with the screen off or in other apps -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+    </application>
+</manifest>

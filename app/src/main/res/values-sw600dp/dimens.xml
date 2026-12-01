@@ -1,0 +1,8 @@
+<resources>
+    <dimen name="ctl_side">64dp</dimen>
+    <dimen name="ctl_side_pad">14dp</dimen>
+    <dimen name="ctl_play">88dp</dimen>
+    <dimen name="ctl_play_pad">20dp</dimen>
+    <dimen name="ctl_gap_outer">20dp</dimen>
+    <dimen name="ctl_gap_inner">28dp</dimen>
+</resources>

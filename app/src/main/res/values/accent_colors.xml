@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated: launcher icon / TV banner colour per accent (matches accents.xml). -->
+<resources>
+    <color name="accent_0">#FF6D00</color>
+    <color name="accent_1">#FF5722</color>
+    <color name="accent_2">#E53935</color>
+    <color name="accent_3">#EC407A</color>
+    <color name="accent_4">#F06292</color>
+    <color name="accent_5">#AB47BC</color>
+    <color name="accent_6">#7E57C2</color>
+    <color name="accent_7">#5C6BC0</color>
+    <color name="accent_8">#2196F3</color>
+    <color name="accent_9">#03A9F4</color>
+    <color name="accent_10">#00BCD4</color>
+    <color name="accent_11">#009688</color>
+    <color name="accent_12">#43A047</color>
+    <color name="accent_13">#8BC34A</color>
+    <color name="accent_14">#CDDC39</color>
+    <color name="accent_15">#FFC107</color>
+    <color name="accent_16">#A1887F</color>
+    <color name="accent_17">#B0BEC5</color>
+</resources>

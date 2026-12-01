@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated accent palette: one theme overlay per colour (see Accent.kt). -->
+<resources>
+    <!-- Orange #FF6D00 -->
+    <style name="Accent.0" parent="">
+        <item name="colorPrimary">#FF6D00</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#FF9240</item>
+        <item name="colorPrimaryContainer">#4D2100</item>
+        <item name="colorOnPrimaryContainer">#FFDABF</item>
+        <item name="colorAccent">#FF6D00</item>
+    </style>
+    <!-- Deep Orange #FF5722 -->
+    <style name="Accent.1" parent="">
+        <item name="colorPrimary">#FF5722</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#FF8159</item>
+        <item name="colorPrimaryContainer">#4D1A0A</item>
+        <item name="colorOnPrimaryContainer">#FFD5C8</item>
+        <item name="colorAccent">#FF5722</item>
+    </style>
+    <!-- Red #E53935 -->
+    <style name="Accent.2" parent="">
+        <item name="colorPrimary">#E53935</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#EC6A68</item>
+        <item name="colorPrimaryContainer">#451110</item>
+        <item name="colorOnPrimaryContainer">#F8CECC</item>
+        <item name="colorAccent">#E53935</item>
+    </style>
+    <!-- Pink #EC407A -->
+    <style name="Accent.3" parent="">
+        <item name="colorPrimary">#EC407A</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#F1709B</item>
+        <item name="colorPrimaryContainer">#471325</item>
+        <item name="colorOnPrimaryContainer">#FACFDE</item>
+        <item name="colorAccent">#EC407A</item>
+    </style>
+    <!-- Rose #F06292 -->
+    <style name="Accent.4" parent="">
+        <item name="colorPrimary">#F06292</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#F489AD</item>
+        <item name="colorPrimaryContainer">#481D2C</item>
+        <item name="colorOnPrimaryContainer">#FBD8E4</item>
+        <item name="colorAccent">#F06292</item>
+    </style>
+    <!-- Purple #AB47BC -->
+    <style name="Accent.5" parent="">
+        <item name="colorPrimary">#AB47BC</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#C075CD</item>
+        <item name="colorPrimaryContainer">#331538</item>
+        <item name="colorOnPrimaryContainer">#EAD1EE</item>
+        <item name="colorAccent">#AB47BC</item>
+    </style>
+    <!-- Deep Purple #7E57C2 -->
+    <style name="Accent.6" parent="">
+        <item name="colorPrimary">#7E57C2</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#9E81D1</item>
+        <item name="colorPrimaryContainer">#261A3A</item>
+        <item name="colorOnPrimaryContainer">#DFD5F0</item>
+        <item name="colorAccent">#7E57C2</item>
+    </style>
+    <!-- Indigo #5C6BC0 -->
+    <style name="Accent.7" parent="">
+        <item name="colorPrimary">#5C6BC0</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#8590D0</item>
+        <item name="colorPrimaryContainer">#1C203A</item>
+        <item name="colorOnPrimaryContainer">#D6DAEF</item>
+        <item name="colorAccent">#5C6BC0</item>
+    </style>
+    <!-- Blue #2196F3 -->
+    <style name="Accent.8" parent="">
+        <item name="colorPrimary">#2196F3</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#58B0F6</item>
+        <item name="colorPrimaryContainer">#0A2D49</item>
+        <item name="colorOnPrimaryContainer">#C8E5FC</item>
+        <item name="colorAccent">#2196F3</item>
+    </style>
+    <!-- Light Blue #03A9F4 -->
+    <style name="Accent.9" parent="">
+        <item name="colorPrimary">#03A9F4</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#42BEF7</item>
+        <item name="colorPrimaryContainer">#013349</item>
+        <item name="colorOnPrimaryContainer">#C0EAFC</item>
+        <item name="colorAccent">#03A9F4</item>
+    </style>
+    <!-- Cyan #00BCD4 -->
+    <style name="Accent.10" parent="">
+        <item name="colorPrimary">#00BCD4</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#40CDDF</item>
+        <item name="colorPrimaryContainer">#003840</item>
+        <item name="colorOnPrimaryContainer">#BFEEF4</item>
+        <item name="colorAccent">#00BCD4</item>
+    </style>
+    <!-- Teal #009688 -->
+    <style name="Accent.11" parent="">
+        <item name="colorPrimary">#009688</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#40B0A6</item>
+        <item name="colorPrimaryContainer">#002D29</item>
+        <item name="colorOnPrimaryContainer">#BFE5E1</item>
+        <item name="colorAccent">#009688</item>
+    </style>
+    <!-- Green #43A047 -->
+    <style name="Accent.12" parent="">
+        <item name="colorPrimary">#43A047</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#72B875</item>
+        <item name="colorPrimaryContainer">#143015</item>
+        <item name="colorOnPrimaryContainer">#D0E7D1</item>
+        <item name="colorAccent">#43A047</item>
+    </style>
+    <!-- Light Green #8BC34A -->
+    <style name="Accent.13" parent="">
+        <item name="colorPrimary">#8BC34A</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#A8D277</item>
+        <item name="colorPrimaryContainer">#2A3B16</item>
+        <item name="colorOnPrimaryContainer">#E2F0D2</item>
+        <item name="colorAccent">#8BC34A</item>
+    </style>
+    <!-- Lime #CDDC39 -->
+    <style name="Accent.14" parent="">
+        <item name="colorPrimary">#CDDC39</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#DAE56A</item>
+        <item name="colorPrimaryContainer">#3E4211</item>
+        <item name="colorOnPrimaryContainer">#F2F6CE</item>
+        <item name="colorAccent">#CDDC39</item>
+    </style>
+    <!-- Amber #FFC107 -->
+    <style name="Accent.15" parent="">
+        <item name="colorPrimary">#FFC107</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#FFD045</item>
+        <item name="colorPrimaryContainer">#4D3A02</item>
+        <item name="colorOnPrimaryContainer">#FFF0C1</item>
+        <item name="colorAccent">#FFC107</item>
+    </style>
+    <!-- Brown #A1887F -->
+    <style name="Accent.16" parent="">
+        <item name="colorPrimary">#A1887F</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#B8A69F</item>
+        <item name="colorPrimaryContainer">#302926</item>
+        <item name="colorOnPrimaryContainer">#E8E1DF</item>
+        <item name="colorAccent">#A1887F</item>
+    </style>
+    <!-- Silver #B0BEC5 -->
+    <style name="Accent.17" parent="">
+        <item name="colorPrimary">#B0BEC5</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSecondary">#C4CED4</item>
+        <item name="colorPrimaryContainer">#35393B</item>
+        <item name="colorOnPrimaryContainer">#EBEFF0</item>
+        <item name="colorAccent">#B0BEC5</item>
+    </style>
+</resources>

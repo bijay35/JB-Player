@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">JB Player</string>
+    <string name="tab_videos">Videos</string>
+    <string name="tab_music">Music</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_recent">Recent</string>
+    <string name="tab_favorites">Favourites</string>
+    <string name="open">Open</string>
+    <string name="open_file">Open file</string>
+    <string name="open_url">Open network stream</string>
+    <string name="search">Search</string>
+    <string name="sort">Sort</string>
+    <string name="grant_access">Allow access to media</string>
+    <string name="permission_needed">JB Player needs access to your videos and music to show your library.</string>
+    <string name="empty">Nothing here yet</string>
+    <string name="empty_recent">Videos you play will show up here</string>
+</resources>
