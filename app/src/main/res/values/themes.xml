@@ -10,6 +10,9 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
+        <!-- Selection mode's bar replaces the toolbar instead of pushing the layout down. -->
+        <item name="windowActionModeOverlay">true</item>
+        <item name="actionModeBackground">@color/surface_high</item>
     </style>
 
     <style name="Theme.OmniPlayer.Player" parent="Theme.OmniPlayer">

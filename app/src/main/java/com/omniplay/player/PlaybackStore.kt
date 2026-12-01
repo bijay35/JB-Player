@@ -36,6 +36,7 @@ object PlaybackStore {
     }
 
     fun addRecent(c: Context, entry: RecentEntry) {
+        NewMedia.markPlayed(c, entry.location)
         val list = recents(c).filterNot { it.location == entry.location }.toMutableList()
         list.add(0, entry)
         val arr = JSONArray()

@@ -49,6 +49,9 @@ class SettingsActivity : AppCompatActivity() {
             AppSettings.backgroundVideo(this),
         ) { AppSettings.setBackgroundVideo(this, it) }
 
+        header("Privacy")
+        actionRow("PIN for hidden items", pinSummary()) { sub -> managePin(sub) }
+
         header("Storage")
         actionRow("Clear thumbnail cache", thumbnailCacheSummary()) { row -> confirmClearThumbnails(row) }
 
@@ -122,6 +125,29 @@ class SettingsActivity : AppCompatActivity() {
     private fun actionRow(title: String, summary: String, onClick: (TextView) -> Unit) {
         val (row, sub) = row(title, summary)
         row.setOnClickListener { onClick(sub) }
+    }
+
+    // ------------------------------------------------------------------ hidden-items PIN
+
+    private fun pinSummary() = if (Hidden.hasPin(this))
+        "On · Hidden items (library ⋮ menu) ask for the PIN"
+    else "Off · Anyone can open Hidden items from the library ⋮ menu"
+
+    private fun managePin(summary: TextView) {
+        if (!Hidden.hasPin(this)) { Hidden.choosePin(this) { summary.text = pinSummary() }; return }
+        Hidden.unlock(this) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("PIN for hidden items")
+                .setItems(arrayOf("Change PIN", "Remove PIN")) { _, which ->
+                    if (which == 0) Hidden.choosePin(this) { summary.text = pinSummary() }
+                    else {
+                        Hidden.setPin(this, null)
+                        summary.text = pinSummary()
+                        Toast.makeText(this, "PIN removed", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .show()
+        }
     }
 
     // ------------------------------------------------------------------ accent colour

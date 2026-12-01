@@ -2,7 +2,9 @@ package com.omniplay.player
 
 import android.content.ContentUris
 import android.content.Context
+import android.media.MediaFormat
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import java.io.File
 
@@ -22,7 +24,13 @@ data class MediaItem(
     val album: String = "",
     val width: Int = 0,
     val height: Int = 0,
-)
+    /** Stored-frame rotation (90/270 = recorded in portrait on a phone). */
+    val orientation: Int = 0,
+    /** HDR10/HDR10+ (PQ) or HLG, from MediaStore's colour info (Android 11+). */
+    val hdr: Boolean = false,
+) {
+    val isPortrait get() = if (orientation % 180 == 90) width > height else height > width
+}
 
 sealed class Entry {
     data class Media(val item: MediaItem) : Entry()
@@ -49,8 +57,15 @@ object MediaRepository {
             MediaStore.Video.Media.WIDTH,
             MediaStore.Video.Media.HEIGHT,
         )
+        // Optional columns: orientation (Android 10+) and colour transfer (Android 11+).
+        val extras = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(MediaStore.Video.VideoColumns.ORIENTATION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.Video.VideoColumns.COLOR_TRANSFER)
+        }
         try {
-            context.contentResolver.query(collection, projection, null, null, null)?.use { c ->
+            context.contentResolver.query(collection, projection + extras, null, null, null)?.use { c ->
+                val iRot = c.getColumnIndex("orientation")
+                val iTransfer = c.getColumnIndex("color_transfer")
                 val iId = c.getColumnIndexOrThrow(projection[0])
                 val iName = c.getColumnIndexOrThrow(projection[1])
                 val iDur = c.getColumnIndexOrThrow(projection[2])
@@ -77,6 +92,10 @@ object MediaRepository {
                         dateAdded = c.getLong(iDate),
                         width = c.getInt(iW),
                         height = c.getInt(iH),
+                        orientation = if (iRot >= 0) c.getInt(iRot) else 0,
+                        hdr = iTransfer >= 0 && c.getInt(iTransfer).let {
+                            it == MediaFormat.COLOR_TRANSFER_ST2084 || it == MediaFormat.COLOR_TRANSFER_HLG
+                        },
                     )
                 }
             }
