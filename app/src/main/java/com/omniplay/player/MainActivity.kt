@@ -25,6 +25,8 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -57,6 +59,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var toolbar: MaterialToolbar
     private lateinit var tabs: TabLayout
+    private lateinit var contentFrame: View
     private lateinit var list: RecyclerView
     private lateinit var refresh: SwipeRefreshLayout
     private lateinit var emptyView: View
@@ -137,6 +140,71 @@ class MainActivity : AppCompatActivity() {
     /** Accent applied when this screen was created; if Settings changes it, recreate on return. */
     private var appliedAccent = -1
 
+    // ---- Swipe left/right on the library to change tabs (touch screens) ----
+
+    private var swipeTracking = false
+    private var swipeActive = false
+    private var swipeStartX = 0f
+    private var swipeStartY = 0f
+    private var swipeStartTime = 0L
+    private val swipeSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop * 2 }
+
+    /**
+     * Watches every touch before the list sees it. Once a drag is clearly horizontal, the children
+     * get ACTION_CANCEL (so the card under the finger isn't clicked or long-pressed) and the rest
+     * of the gesture is ours. On release, a long enough or fast enough swipe switches tabs.
+     */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                swipeActive = false
+                swipeTracking = !isTv() && ev.pointerCount == 1 && isInside(contentFrame, ev)
+                swipeStartX = ev.rawX; swipeStartY = ev.rawY; swipeStartTime = ev.eventTime
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> swipeTracking = false
+            MotionEvent.ACTION_MOVE -> if (swipeTracking && !swipeActive) {
+                val dx = ev.rawX - swipeStartX
+                val dy = ev.rawY - swipeStartY
+                if (Math.abs(dy) > swipeSlop && Math.abs(dy) > Math.abs(dx)) swipeTracking = false   // vertical scroll
+                else if (Math.abs(dx) > swipeSlop && Math.abs(dx) > Math.abs(dy) * 2) {
+                    swipeActive = true
+                    val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+                    super.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                }
+            }
+            MotionEvent.ACTION_UP -> if (swipeActive) {
+                swipeActive = false; swipeTracking = false
+                val dx = ev.rawX - swipeStartX
+                val elapsed = (ev.eventTime - swipeStartTime).coerceAtLeast(1)
+                val fast = Math.abs(dx) / elapsed > 0.5f   // px per ms
+                if (Math.abs(dx) > dp(80) || (fast && Math.abs(dx) > dp(40))) switchTab(if (dx < 0) 1 else -1)
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> if (swipeActive) { swipeActive = false; swipeTracking = false; return true }
+        }
+        if (swipeActive) return true
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun isInside(view: View, ev: MotionEvent): Boolean {
+        if (!view.isShown) return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return ev.rawX >= loc[0] && ev.rawX < loc[0] + view.width && ev.rawY >= loc[1] && ev.rawY < loc[1] + view.height
+    }
+
+    /** Moves one tab left (-1) or right (+1) and slides the new content in from that side. */
+    private fun switchTab(step: Int) {
+        val target = tabs.selectedTabPosition + step
+        if (target !in 0 until tabs.tabCount) return
+        tabs.getTabAt(target)?.select()
+        contentFrame.animate().cancel()
+        contentFrame.translationX = step * dp(48).toFloat()
+        contentFrame.alpha = 0f
+        contentFrame.animate().translationX(0f).alpha(1f).setDuration(180).start()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         appliedAccent = Accent.apply(this)
         super.onCreate(savedInstanceState)
@@ -144,6 +212,7 @@ class MainActivity : AppCompatActivity() {
 
         toolbar = findViewById(R.id.toolbar)
         tabs = findViewById(R.id.tabs)
+        contentFrame = findViewById(R.id.content_frame)
         list = findViewById(R.id.list)
         refresh = findViewById(R.id.refresh)
         emptyView = findViewById(R.id.empty_view)
