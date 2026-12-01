@@ -34,6 +34,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
@@ -56,6 +57,10 @@ class MainActivity : AppCompatActivity() {
 
     private enum class Tab { VIDEOS, MUSIC, FOLDERS, RECENT, FAVORITES }
     private enum class Sort(val label: String) { NAME("Name"), DATE("Date added"), SIZE("Size"), DURATION("Length") }
+    private enum class Filter(val label: String) {
+        ALL("All videos"), NEW("New"), UNWATCHED("Not watched yet"), IN_PROGRESS("Continue watching"),
+        UHD("4K"), FHD("1080p and above"), HDR("HDR"), PORTRAIT("Portrait"), LANDSCAPE("Landscape")
+    }
 
     private lateinit var toolbar: MaterialToolbar
     private lateinit var tabs: TabLayout
@@ -76,6 +81,15 @@ class MainActivity : AppCompatActivity() {
     private var query = ""
     private var sort = Sort.DATE
     private var sortDescending = true
+    private var filter = Filter.ALL
+    /** Showing the PIN-protected list of hidden folders and files instead of the tabs. */
+    private var showingHidden = false
+    /** Set while the player is opened from the hidden view, so leaving for it doesn't re-lock. */
+    private var openingPlayerFromHidden = false
+    private var actionMode: ActionMode? = null
+    private val selected = LinkedHashSet<String>()
+    /** Locations played before (recents), refreshed on every render for the "not watched" filter. */
+    private var recentLocations: Set<String> = emptySet()
 
     private val mediaPermissions: Array<String>
         get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
@@ -158,7 +172,8 @@ class MainActivity : AppCompatActivity() {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 swipeActive = false
-                swipeTracking = !isTv() && ev.pointerCount == 1 && isInside(contentFrame, ev)
+                swipeTracking = !isTv() && ev.pointerCount == 1 && actionMode == null && !showingHidden &&
+                    isInside(contentFrame, ev)
                 swipeStartX = ev.rawX; swipeStartY = ev.rawY; swipeStartTime = ev.eventTime
             }
             MotionEvent.ACTION_POINTER_DOWN -> swipeTracking = false
@@ -209,6 +224,7 @@ class MainActivity : AppCompatActivity() {
         appliedAccent = Accent.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        NewMedia.init(this)
 
         toolbar = findViewById(R.id.toolbar)
         tabs = findViewById(R.id.tabs)
@@ -228,6 +244,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("ui", MODE_PRIVATE)
         sort = Sort.entries.getOrElse(prefs.getInt("sort", Sort.DATE.ordinal)) { Sort.DATE }
         sortDescending = prefs.getBoolean("sortDesc", true)
+        filter = Filter.entries.getOrElse(prefs.getInt("filter", 0)) { Filter.ALL }
 
         setSupportActionBar(toolbar)
         toolbar.setNavigationOnClickListener { closeFolder() }
@@ -252,6 +269,7 @@ class MainActivity : AppCompatActivity() {
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(t: TabLayout.Tab) {
                 tab = Tab.entries[t.position]
+                actionMode?.finish()
                 openFolder = null
                 render()
                 list.scrollToPosition(0)
@@ -301,6 +319,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        // Leaving the app re-locks the hidden view (opening a video from it doesn't).
+        if (showingHidden && !openingPlayerFromHidden && Hidden.hasPin(this)) {
+            showingHidden = false
+            openFolder = null
+            render()
+        }
+        openingPlayerFromHidden = false
         handler.removeCallbacks(miniTicker)
         playback?.removeUiListener(miniListener)
         playback = null
@@ -339,9 +364,23 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(R.id.action_filter)?.isVisible = !showingHidden && (openFolder != null || tab == Tab.VIDEOS)
+        menu.findItem(R.id.action_hidden)?.isVisible = !showingHidden
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_sort -> showSortDialog()
+            R.id.action_filter -> showFilterDialog()
+            R.id.action_hidden -> Hidden.unlock(this) {
+                actionMode?.finish()
+                showingHidden = true
+                openFolder = null
+                render()
+                list.scrollToPosition(0)
+            }
             R.id.action_open_url -> showUrlDialog()
             R.id.action_settings -> startActivity(Intent(this, SettingsActivity::class.java))
             else -> return super.onOptionsItemSelected(item)
@@ -392,50 +431,90 @@ class MainActivity : AppCompatActivity() {
         item.title.contains(query, true) || item.artist.contains(query, true) ||
         item.album.contains(query, true) || item.folderName.contains(query, true)
 
+    private fun visible(items: List<MediaItem>) = items.filterNot { Hidden.isHidden(this, it) }
+
+    private fun passesFilter(item: MediaItem): Boolean {
+        if (filter == Filter.ALL) return true
+        if (!item.isVideo) return false
+        val short = minOf(item.width, item.height)
+        return when (filter) {
+            Filter.ALL -> true
+            Filter.NEW -> NewMedia.isNew(this, item)
+            Filter.UNWATCHED -> !NewMedia.wasPlayed(this, item.location) && item.location !in recentLocations &&
+                PlaybackStore.progress(this, item.location) < 0f
+            Filter.IN_PROGRESS -> PlaybackStore.progress(this, item.location) > 0f
+            Filter.UHD -> short >= 2000
+            Filter.FHD -> short >= 1000
+            Filter.HDR -> item.hdr
+            Filter.PORTRAIT -> item.width > 0 && item.isPortrait
+            Filter.LANDSCAPE -> item.width > 0 && !item.isPortrait
+        }
+    }
+
     private fun render() {
         val folder = openFolder
-        backFromFolder.isEnabled = folder != null
-        if (folder != null) {
-            toolbar.title = folder.name
-            toolbar.setNavigationIcon(R.drawable.ic_back)
-        } else {
-            toolbar.setTitle(R.string.app_name)
-            toolbar.navigationIcon = null
+        val hiddenView = showingHidden
+        backFromFolder.isEnabled = folder != null || hiddenView
+        tabs.visibility = if (hiddenView) View.GONE else View.VISIBLE
+        when {
+            folder != null -> { toolbar.title = folder.name; toolbar.setNavigationIcon(R.drawable.ic_back) }
+            hiddenView -> { toolbar.title = "Hidden items"; toolbar.setNavigationIcon(R.drawable.ic_back) }
+            else -> { toolbar.setTitle(R.string.app_name); toolbar.navigationIcon = null }
         }
+        val filtering = !hiddenView && filter != Filter.ALL && (folder != null || tab == Tab.VIDEOS)
+        toolbar.subtitle = if (filtering) "Showing: ${filter.label}" else null
+        invalidateOptionsMenu()
+        recentLocations = PlaybackStore.recents(this).mapTo(HashSet()) { it.location }
+        val all = videos + audio
 
         val entries: List<Entry>
         val grid: Boolean
         when {
             folder != null -> {
-                val items = sorted(folder.items.filter(::matches))
+                val shown = if (hiddenView) folder.items else visible(folder.items)
+                val items = sorted(shown.filter { matches(it) && (hiddenView || passesFilter(it)) })
                 entries = items.map { Entry.Media(it) }
                 grid = items.any { it.isVideo }
             }
-            tab == Tab.VIDEOS -> { entries = sorted(videos.filter(::matches)).map { Entry.Media(it) }; grid = true }
-            tab == Tab.MUSIC -> { entries = sorted(audio.filter(::matches)).map { Entry.Media(it) }; grid = false }
+            hiddenView -> {
+                val folders = MediaRepository.folders(all).filter { Hidden.isFolderHidden(this, it.path) }
+                    .filter { query.isEmpty() || it.name.contains(query, true) || it.items.any(::matches) }
+                val hiddenItems = all.filter { it.location in Hidden.items(this) && matches(it) }
+                entries = folders + sorted(hiddenItems).map { Entry.Media(it) }
+                grid = false
+            }
+            tab == Tab.VIDEOS -> {
+                entries = sorted(visible(videos).filter { matches(it) && passesFilter(it) }).map { Entry.Media(it) }
+                grid = true
+            }
+            tab == Tab.MUSIC -> { entries = sorted(visible(audio).filter(::matches)).map { Entry.Media(it) }; grid = false }
             tab == Tab.FOLDERS -> {
-                entries = MediaRepository.folders(videos + audio)
+                entries = MediaRepository.folders(visible(all))
                     .filter { query.isEmpty() || it.name.contains(query, true) || it.items.any(::matches) }
                 grid = false
             }
             tab == Tab.FAVORITES -> {
-                val known = (videos + audio).associateBy { it.location }
+                val known = all.associateBy { it.location }
                 entries = Favorites.all(this).map { f ->
                     Entry.Media(known[f.location] ?: MediaItem(f.location, null, f.title, f.isVideo))
-                }.filter { matches(it.item) }
+                }.filter { matches(it.item) && !Hidden.isHidden(this, it.item.location, it.item.folderPath) }
                 // Grid when there's any video; songs-only favourites read better as rows.
                 grid = entries.any { (it as Entry.Media).item.isVideo }
             }
             else -> {
-                val known = (videos + audio).associateBy { it.location }
+                val known = all.associateBy { it.location }
                 entries = PlaybackStore.recents(this).map { r ->
                     Entry.Media(known[r.location] ?: MediaItem(r.location, null, r.title, r.isVideo))
-                }.filter { matches((it).item) }
+                }.filter { matches(it.item) && !Hidden.isHidden(this, it.item.location, it.item.folderPath) }
                 grid = true
             }
         }
+        // Remote control: a full redraw drops focus, so put it back on the same card afterwards.
+        val focusedPos = list.focusedChild?.let { list.getChildAdapterPosition(it) } ?: RecyclerView.NO_POSITION
+        adapter.selection = if (actionMode != null) selected else null
         adapter.submit(entries, grid)
         updateSpanCount()
+        if (focusedPos != RecyclerView.NO_POSITION) focusListItem(focusedPos)
 
         val needsPermission = !hasPermission() && tab != Tab.RECENT && tab != Tab.FAVORITES
         emptyView.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
@@ -443,13 +522,15 @@ class MainActivity : AppCompatActivity() {
         emptyText.text = when {
             needsPermission -> getString(R.string.permission_needed)
             query.isNotEmpty() -> "No results for \"$query\""
+            hiddenView && folder == null -> "Nothing is hidden.\nLong-press a video, song or folder and choose \"Hide\"."
+            filtering -> "No videos match \"${filter.label}\""
             tab == Tab.RECENT -> getString(R.string.empty_recent)
             tab == Tab.FAVORITES -> "No favourites yet.\nLong-press a video or song and choose \"Add to favourites\"."
             tab == Tab.MUSIC -> "No music found on this device"
             else -> "No videos found on this device"
         }
         emptyIcon.setImageResource(
-            when (tab) {
+            if (hiddenView) R.drawable.ic_visibility_off else when (tab) {
                 Tab.MUSIC -> R.drawable.ic_music
                 Tab.FOLDERS -> R.drawable.ic_folder
                 Tab.RECENT -> R.drawable.ic_history
@@ -472,6 +553,10 @@ class MainActivity : AppCompatActivity() {
     // ---------- Actions ----------
 
     private fun onEntryClick(entry: Entry, position: Int) {
+        if (actionMode != null) {
+            if (entry is Entry.Media) toggleSelection(entry.item, position)
+            return
+        }
         when (entry) {
             is Entry.Folder -> {
                 openFolder = entry
@@ -483,15 +568,25 @@ class MainActivity : AppCompatActivity() {
                 val media = adapter.entries.filterIsInstance<Entry.Media>().map { it.item }
                     .filter { tab == Tab.RECENT || tab == Tab.FAVORITES || it.isVideo == entry.item.isVideo }
                 val index = media.indexOf(entry.item).coerceAtLeast(0)
+                openingPlayerFromHidden = showingHidden
                 PlayerActivity.start(this, media.map { it.location }, index)
             }
         }
     }
 
     private fun onEntryLongClick(entry: Entry) {
+        if (entry is Entry.Folder) { onFolderLongClick(entry); return }
         val item = (entry as? Entry.Media)?.item ?: return
+        if (actionMode != null) {
+            toggleSelection(item, adapter.entries.indexOf(entry))
+            return
+        }
         val actions = mutableListOf<Pair<String, () -> Unit>>()
-        actions += "Play" to { PlayerActivity.start(this, listOf(item.location), 0) }
+        actions += "Play" to {
+            openingPlayerFromHidden = showingHidden
+            PlayerActivity.start(this, listOf(item.location), 0)
+        }
+        actions += "Select" to { startSelection(item) }
         if (PlaybackStore.progress(this, item.location) > 0f) actions += "Play from start" to {
             PlaybackStore.clearPosition(this, item.location)
             PlayerActivity.start(this, listOf(item.location), 0)
@@ -511,11 +606,186 @@ class MainActivity : AppCompatActivity() {
             toast(if (nowFav) "Added to favourites" else "Removed from favourites")
             render()
         }
+        when {
+            item.location in Hidden.items(this) -> actions += "Unhide" to {
+                Hidden.unhideItem(this, item.location); toast("Visible in the library again"); render()
+            }
+            !Hidden.isHidden(this, item) -> actions += "Hide" to { hide(listOf(item)) }
+        }
         actions += "Details" to { showDetails(item) }
 
         MaterialAlertDialogBuilder(this)
             .setTitle(item.title)
             .setItems(actions.map { it.first }.toTypedArray()) { _, w -> actions[w].second() }
+            .show()
+    }
+
+    private fun onFolderLongClick(folder: Entry.Folder) {
+        if (actionMode != null) return
+        val hidden = Hidden.isFolderHidden(this, folder.path)
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        actions += "Open" to { onEntryClick(folder, -1) }
+        actions += (if (hidden) "Unhide folder" else "Hide folder") to {
+            if (hidden) {
+                Hidden.unhideFolder(this, folder.path); toast("Folder visible in the library again")
+            } else {
+                Hidden.hideFolder(this, folder.path); toastHidden("Folder hidden")
+            }
+            render()
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(folder.name)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, w -> actions[w].second() }
+            .show()
+    }
+
+    private fun hide(items: List<MediaItem>) {
+        Hidden.hideItems(this, items.map { it.location })
+        toastHidden(if (items.size == 1) "Hidden" else "${items.size} items hidden")
+        render()
+    }
+
+    private fun toastHidden(what: String) =
+        toast("$what. Find it under ⋮ → Hidden items" + if (Hidden.hasPin(this)) "" else " (set a PIN in Settings)")
+
+    // ---------- Selection mode ----------
+
+    private fun startSelection(first: MediaItem) {
+        selected.clear()
+        selected += first.location
+        actionMode = startSupportActionMode(selectionCallback)
+        // The selection bar covers the toolbar; keep the remote from moving focus onto hidden buttons.
+        // Block the tabs too: on TV, focusing a tab switches to it, which would end the selection.
+        toolbar.descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        tabs.descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        tabs.isFocusable = false   // the strip itself is a focusable scroll view
+        updateSelectionTitle()
+        render()
+        focusListItem(adapter.entries.indexOfFirst { it is Entry.Media && it.item.location == first.location })
+    }
+
+    private fun focusListItem(position: Int) {
+        if (position < 0) return
+        list.post { layoutManager.findViewByPosition(position)?.requestFocus() }
+    }
+
+    private fun toggleSelection(item: MediaItem, position: Int) {
+        if (!selected.remove(item.location)) selected += item.location
+        if (selected.isEmpty()) { actionMode?.finish(); return }
+        updateSelectionTitle()
+        if (position >= 0) adapter.notifyItemChanged(position) else adapter.notifyDataSetChanged()
+    }
+
+    private fun updateSelectionTitle() {
+        actionMode?.title = "${selected.size} selected"
+        actionMode?.invalidate()
+    }
+
+    private fun selectedItems(): List<MediaItem> =
+        adapter.entries.filterIsInstance<Entry.Media>().map { it.item }.filter { it.location in selected }
+
+    private val selectionCallback = object : ActionMode.Callback {
+        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            mode.menuInflater.inflate(R.menu.selection_menu, menu)
+            return true
+        }
+
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+            val items = selectedItems()
+            val allFav = items.isNotEmpty() && items.all { Favorites.contains(this@MainActivity, it.location) }
+            menu.findItem(R.id.sel_favorite).apply {
+                setIcon(if (allFav) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
+                title = if (allFav) "Remove from favourites" else "Add to favourites"
+            }
+            menu.findItem(R.id.sel_hide).title = if (showingHidden) "Unhide" else "Hide"
+            menu.findItem(R.id.sel_share).isVisible = items.any { it.contentUri != null }
+            menu.findItem(R.id.sel_delete).isVisible = items.any { it.contentUri != null || File(it.location).exists() }
+            return true
+        }
+
+        override fun onActionItemClicked(mode: ActionMode, menuItem: MenuItem): Boolean {
+            val items = selectedItems()
+            when (menuItem.itemId) {
+                R.id.sel_all -> {
+                    val all = adapter.entries.filterIsInstance<Entry.Media>().map { it.item.location }
+                    if (selected.size == all.size) selected.clear() else selected.addAll(all)
+                    if (selected.isEmpty()) mode.finish() else { updateSelectionTitle(); render() }
+                    return true
+                }
+                R.id.sel_favorite -> {
+                    val allFav = items.all { Favorites.contains(this@MainActivity, it.location) }
+                    items.forEach {
+                        if (Favorites.contains(this@MainActivity, it.location) == allFav)
+                            Favorites.toggle(this@MainActivity, it.location, it.title, it.isVideo)
+                    }
+                    toast(if (allFav) "Removed from favourites" else "Added ${items.size} to favourites")
+                }
+                R.id.sel_share -> shareAll(items)
+                R.id.sel_hide -> if (showingHidden) {
+                    val own = items.filter { it.location in Hidden.items(this@MainActivity) }
+                    own.forEach { Hidden.unhideItem(this@MainActivity, it.location) }
+                    val inFolder = items.size - own.size
+                    toast(if (inFolder > 0) "${own.size} unhidden. $inFolder are in a hidden folder: unhide the folder instead"
+                    else "${own.size} visible in the library again")
+                } else hide(items)
+                R.id.sel_delete -> { confirmDeleteAll(items); mode.finish(); return true }
+                else -> return false
+            }
+            mode.finish()
+            return true
+        }
+
+        override fun onDestroyActionMode(mode: ActionMode) {
+            actionMode = null
+            toolbar.descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
+            tabs.descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
+            tabs.isFocusable = true
+            selected.clear()
+            render()
+        }
+    }
+
+    private fun shareAll(items: List<MediaItem>) {
+        val uris = ArrayList(items.mapNotNull { it.contentUri })
+        if (uris.isEmpty()) { toast("These files can't be shared"); return }
+        if (uris.size == 1) { share(items.first { it.contentUri != null }); return }
+        val type = when {
+            items.all { it.isVideo } -> "video/*"
+            items.none { it.isVideo } -> "audio/*"
+            else -> "*/*"
+        }
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType(type)
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, "Share ${uris.size} files"))
+    }
+
+    private fun confirmDeleteAll(items: List<MediaItem>) {
+        val deletable = items.filter { it.contentUri != null || File(it.location).exists() }
+        if (deletable.isEmpty()) return
+        if (deletable.size == 1) { confirmDelete(deletable[0]); return }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // One system dialog for all of them; it deletes the files itself.
+            val uris = deletable.mapNotNull { it.contentUri }
+            pendingEdit = { afterDelete(deletable.filter { it.contentUri != null }) }
+            writeRequest.launch(IntentSenderRequest.Builder(
+                MediaStore.createDeleteRequest(contentResolver, uris).intentSender).build())
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Delete ${deletable.size} files?")
+            .setMessage("They will be permanently deleted from this device.")
+            .setPositiveButton("Delete") { _, _ ->
+                val done = deletable.filter { item ->
+                    try {
+                        (item.contentUri?.let { contentResolver.delete(it, null, null) > 0 } ?: false) ||
+                            File(item.location).delete()
+                    } catch (_: SecurityException) { false }
+                }
+                if (done.size < deletable.size) toast("Couldn't delete ${deletable.size - done.size} files")
+                afterDelete(done)
+            }
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -569,10 +839,10 @@ class MainActivity : AppCompatActivity() {
         val doDelete = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // The system delete dialog already removed the file.
-                afterDelete(item)
+                afterDelete(listOf(item))
             } else {
                 val ok = item.contentUri?.let { contentResolver.delete(it, null, null) > 0 } ?: false
-                if (ok || File(item.location).delete()) afterDelete(item) else toast("Couldn't delete the file")
+                if (ok || File(item.location).delete()) afterDelete(listOf(item)) else toast("Couldn't delete the file")
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && item.contentUri != null) {
@@ -587,12 +857,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun afterDelete(item: MediaItem) {
-        PlaybackStore.clearPosition(this, item.location)
-        PlaybackStore.removeRecent(this, item.location)
-        MediaSettings.clear(this, item.location)
-        Favorites.remove(this, item.location)
-        toast("Deleted")
+    private fun afterDelete(items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        items.forEach { item ->
+            PlaybackStore.clearPosition(this, item.location)
+            PlaybackStore.removeRecent(this, item.location)
+            MediaSettings.clear(this, item.location)
+            Favorites.remove(this, item.location)
+            Hidden.unhideItem(this, item.location)
+        }
+        toast(if (items.size == 1) "Deleted" else "Deleted ${items.size} files")
         loadLibrary()
     }
 
@@ -645,6 +919,7 @@ class MainActivity : AppCompatActivity() {
                 PlaybackStore.removeRecent(this, item.location)
                 MediaSettings.move(this, item.location, newFile.path)
                 Favorites.move(this, item.location, newFile.path, newFile.name)
+                Hidden.move(this, item.location, newFile.path)
                 toast("Renamed")
                 handler.postDelayed({ loadLibrary() }, 300)
             } else toast("Couldn't rename the file")
@@ -688,8 +963,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
+    /** Back/up: leave an open folder first, then the hidden view. */
     private fun closeFolder() {
-        openFolder = null
+        if (openFolder != null) openFolder = null else showingHidden = false
         render()
     }
 
@@ -715,6 +991,20 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(if (!sortDescending) "Ascending ✓" else "Ascending") { _, _ ->
                 sortDescending = false; saveSort(); render()
+            }
+            .show()
+    }
+
+    private fun showFilterDialog() {
+        val labels = Filter.entries.map { it.label }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Show")
+            .setSingleChoiceItems(labels, filter.ordinal) { d, which ->
+                filter = Filter.entries[which]
+                getSharedPreferences("ui", MODE_PRIVATE).edit().putInt("filter", filter.ordinal).apply()
+                render()
+                list.scrollToPosition(0)
+                d.dismiss()
             }
             .show()
     }

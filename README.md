@@ -24,6 +24,10 @@ Built on [libVLC](https://www.videolan.org/vlc/libvlc.html), the same engine tha
 ### Library
 - Library with **Videos, Music, Folders, Recent and Favourites** tabs, thumbnails, search and sort
 - **Swipe left or right** to move between tabs
+- **NEW badge** on videos and songs added since you started using the app, until you play them
+- **Filter** videos: new, not watched yet, continue watching, 4K, 1080p and above, HDR, portrait or landscape
+- **Select several** files at once (long-press → Select) to favourite, share, hide or delete them together
+- **Hide** files or whole folders (for example WhatsApp or screen recordings). They move to a "Hidden items" list that can be locked with a PIN
 - Grid that adapts to the screen width in portrait and landscape, with resolution and FPS on every video
 - "Continue watching" progress bars, and playback resumes where you left off
 - **Mini player** bar at the bottom of the library while something is playing

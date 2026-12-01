@@ -19,6 +19,9 @@ class MediaAdapter(
     /** Grid cards (videos) vs. compact rows (music / folders). */
     var gridMode = true
 
+    /** Locations ticked in selection mode; null when not selecting. */
+    var selection: Set<String>? = null
+
     fun submit(list: List<Entry>, grid: Boolean) {
         entries = list
         gridMode = grid
@@ -64,10 +67,24 @@ class MediaAdapter(
                 h.placeholder.visibility = View.VISIBLE
                 h.progress?.visibility = View.GONE
                 h.favBadge?.visibility = View.GONE
+                h.newBadge?.visibility = View.GONE
+                h.check?.visibility = View.GONE
+                h.setSelected(false)
             }
             is Entry.Media -> {
                 val item = entry.item
                 h.favBadge?.visibility = if (Favorites.contains(ctx, item.location)) View.VISIBLE else View.GONE
+                val sel = selection
+                val checked = sel != null && item.location in sel
+                h.check?.let { c ->
+                    c.visibility = if (sel != null) View.VISIBLE else View.GONE
+                    c.setImageResource(if (checked) R.drawable.ic_check_circle else R.drawable.ic_circle_outline)
+                    c.imageTintList = android.content.res.ColorStateList.valueOf(
+                        if (checked) ctx.accentColor() else 0xFFFFFFFF.toInt()
+                    )
+                }
+                h.setSelected(checked)
+                h.newBadge?.visibility = if (sel == null && NewMedia.isNew(ctx, item)) View.VISIBLE else View.GONE
                 h.title.text = item.title
                 h.duration.text = if (item.durationMs > 0) formatTime(item.durationMs) else ""
                 h.duration.visibility = if (item.durationMs > 0) View.VISIBLE else View.GONE
@@ -114,5 +131,21 @@ class MediaAdapter(
         val duration: TextView = v.findViewById(R.id.duration)
         val progress: ProgressBar? = v.findViewById(R.id.progress)
         val favBadge: ImageView? = v.findViewById(R.id.fav_badge)
+        val newBadge: View? = v.findViewById(R.id.new_badge)
+        val check: ImageView? = v.findViewById(R.id.check)
+        private val defaultStroke = (v as? com.google.android.material.card.MaterialCardView)?.strokeColorStateList
+
+        /** Selected cards get an accent outline; selected rows a tinted background. */
+        fun setSelected(selected: Boolean) {
+            val card = itemView as? com.google.android.material.card.MaterialCardView
+            if (card != null) {
+                if (selected) card.setStrokeColor(android.content.res.ColorStateList.valueOf(itemView.context.accentColor()))
+                else defaultStroke?.let { card.setStrokeColor(it) }
+            } else {
+                itemView.foreground = if (selected) android.graphics.drawable.ColorDrawable(
+                    (itemView.context.accentColor() and 0x00FFFFFF) or 0x33000000
+                ) else null
+            }
+        }
     }
 }

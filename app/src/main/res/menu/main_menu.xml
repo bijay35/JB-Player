@@ -13,6 +13,11 @@
         android:title="@string/sort"
         app:showAsAction="always" />
     <item
+        android:id="@+id/action_filter"
+        android:icon="@drawable/ic_filter"
+        android:title="Filter"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/action_open_url"
         android:icon="@drawable/ic_link"
         android:title="@string/open_url"
@@ -22,4 +27,8 @@
         android:icon="@drawable/ic_settings"
         android:title="Settings"
         app:showAsAction="always" />
+    <item
+        android:id="@+id/action_hidden"
+        android:title="Hidden items"
+        app:showAsAction="never" />
 </menu>

@@ -29,6 +29,14 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:scaleType="centerCrop" />
+
+        <ImageView
+            android:id="@+id/check"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center"
+            android:contentDescription="Selected"
+            android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout
@@ -57,6 +65,21 @@
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/new_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_badge"
+        android:backgroundTint="?attr/colorPrimary"
+        android:paddingStart="5dp"
+        android:paddingEnd="5dp"
+        android:text="NEW"
+        android:textColor="#000000"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <ImageView
         android:id="@+id/fav_badge"
